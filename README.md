@@ -25,8 +25,8 @@ A static app (HTML/CSS/JavaScript, no server) hosted on GitHub Pages.
 - **status** in Designs: `In progress`, `Ready` or `Failed`. While `In progress`, a loading animation is shown.
 - **final_prompt**: the full prompt actually sent – the style's `ai_prompt` plus the room type. On the design page both parts are highlighted.
 
-## Users without sign-up
-There is no sign-up page. The Users table starts with three demo users, and the menu at the top right switches between them. To demo the public gallery: create a design as one user, switch to another user, and save it to favorites.
+## Users
+No sign-up and no user management in the app. The Users table holds one built-in user who owns the rooms and favorites; the entity and its relationships stay in the data model and the ERD.
 
 ## How designs are generated
 - Model: FLUX via [Pollinations.ai](https://pollinations.ai), called directly from the browser.

@@ -19,12 +19,10 @@ RD.ROOM_TYPES = [
   { label: 'Home office', en: 'home office' }
 ];
 
-/* Users – there is no sign-up page, so the table is pre-filled with demo users.
-   The header lets you switch between them (needed to show the public gallery and favorites of others). */
+/* Users – no sign-up and no user management in the app: the table holds one built-in user,
+   who owns the rooms and the favorites. The entity stays in the data model. */
 RD.SEED_USERS = [
-  { user_id: 1, full_name: 'Noa Cohen', email: 'noa.cohen@example.com' },
-  { user_id: 2, full_name: 'Daniel Levi', email: 'daniel.levi@example.com' },
-  { user_id: 3, full_name: 'Maya Friedman', email: 'maya.friedman@example.com' }
+  { user_id: 1, full_name: 'Guest', email: 'guest@roomdesign.app' }
 ];
 
 /* Styles – a fixed table, filled in advance.

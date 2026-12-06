@@ -59,22 +59,6 @@ p { margin: 0; }
 .nav a.on { background: var(--ink); color: var(--card); }
 .nav a.on .ic { opacity: 1; }
 .tb-end { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
-.who-menu { position: relative; }
-.who { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; font-size: 14px; color: var(--ink-2);
-  cursor: pointer; list-style: none; border: 1px solid transparent; transition: background .2s, border-color .2s; }
-.who::-webkit-details-marker { display: none; }
-.who:hover, .who-menu[open] .who { background: var(--card); border-color: var(--line); }
-.who .ic { opacity: .6; }
-.who-pop { position: absolute; top: calc(100% + 8px); right: 0; width: 290px; background: var(--card); border: 1px solid var(--line);
-  border-radius: 16px; box-shadow: var(--sh-2); padding: 8px; z-index: 50; animation: pop .2s var(--ease); }
-.who-head { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 8px 10px 6px; font-weight: 600; }
-.who-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: transparent; border-radius: 10px; cursor: pointer; text-align: left; }
-.who-item:hover { background: var(--bg2); }
-.who-item > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
-.who-item b { font-weight: 500; font-size: 14px; }
-.who-item small { color: var(--muted); font-size: 12px; }
-.who-item .ic { color: var(--terra); }
-.who-note { font-size: 12px; color: var(--muted); padding: 8px 10px 6px; margin-top: 4px; border-top: 1px solid var(--line); line-height: 1.5; }
 .avatar {
   width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
   background: var(--sage-soft); color: var(--sage-d); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; border: 1px solid #D9DECF; flex-shrink: 0;
@@ -435,7 +419,6 @@ table.data tr:last-child td { border-bottom: 0; }
   .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bg); }
   .tb-inner { padding: 0 16px; height: 60px; gap: 12px; }
   .brand-word { font-size: 23px; }
-  .who-name { display: none; }
   .nav {
     position: fixed; bottom: 0; right: 0; left: 0; z-index: 40; justify-content: space-around; gap: 0;
     background: rgba(255, 253, 249, .95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -446,8 +429,6 @@ table.data tr:last-child td { border-bottom: 0; }
   .nav a.on { background: transparent; color: var(--terra); }
   .wrap { padding-bottom: 110px !important; }
   .foot { padding-bottom: 70px; }
-  .who { padding-right: 6px; }
-  .who .ic { display: none; }
   .wrap { padding: 26px 16px 60px; }
   .page-head { margin-bottom: 22px; }
   .page-head .ph-actions, .page-head .ph-actions .btn { width: 100%; }

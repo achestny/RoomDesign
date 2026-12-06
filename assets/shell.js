@@ -38,7 +38,7 @@
       (withTime ? ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
   };
 
-  /* ---------- current user (no sign-up: chosen from the demo users) ---------- */
+  /* ---------- current user (one built-in user, no user management) ---------- */
   const SESSION = 'rd.session';
   window.Session = {
     get id() { try { return Number(localStorage.getItem(SESSION)) || null; } catch (e) { return null; } },
@@ -54,9 +54,7 @@
     { key: 'styles', href: 'index.html#/styles', label: 'Styles', icon: 'styles' },
     { key: 'erd', href: 'erd.html', label: 'Data model', icon: 'erd' }
   ];
-  const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   window.renderTopbar = function (active) {
-    const u = Session.user();
     const el = document.getElementById('topbar');
     el.innerHTML = `<div class="tb-inner">
       <a class="brand" href="index.html#/" aria-label="RoomDesign home">
@@ -67,19 +65,8 @@
         `<a href="${n.href}" class="${n.key === active ? 'on' : ''}"${n.key === active ? ' aria-current="page"' : ''}>${ICON(n.icon, 17)}<span>${n.label}</span></a>`).join('')}</nav>
       <div class="tb-end">
         <button class="icon-btn" type="button" data-action="ai-settings" title="AI settings" aria-label="AI settings">${ICON('key', 18)}</button>
-        ${u ? `<details class="who-menu"><summary class="who" title="Switch user"><span class="avatar">${esc(initials(u.full_name))}</span><span class="who-name">${esc(u.full_name)}</span>${ICON('chevron', 15)}</summary>
-          <div class="who-pop"><div class="who-head">Viewing as</div>${DB.all('users').map(x =>
-            `<button type="button" class="who-item${x.user_id === u.user_id ? ' on' : ''}" data-action="switch-user" data-id="${x.user_id}">
-              <span class="avatar sm">${esc(initials(x.full_name))}</span><span><b>${esc(x.full_name)}</b><small>${esc(x.email)}</small></span>${x.user_id === u.user_id ? ICON('check', 16) : ''}</button>`).join('')}
-            <p class="who-note">Demo users from the Users table. Switch to see the gallery and favorites from another user's side.</p></div></details>` : ''}
       </div></div>`;
   };
-  document.addEventListener('click', e => {
-    const m = document.querySelector('.who-menu[open]');
-    if (m && !m.contains(e.target)) m.removeAttribute('open');
-    const b = e.target.closest('[data-action="switch-user"]');
-    if (b) { Session.set(Number(b.dataset.id)); window.dispatchEvent(new CustomEvent('rd:user')); }
-  });
   function brandMark() {
     return `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <rect x="1" y="1" width="30" height="30" rx="9" fill="#B5735A"/>

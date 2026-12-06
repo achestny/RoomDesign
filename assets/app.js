@@ -28,11 +28,6 @@
     document.title = (TITLES[route.name] || 'RoomDesign') + ' · RoomDesign';
   }
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-  window.addEventListener('rd:user', () => {
-    pickedStyle = null;
-    if (route.name === 'room') location.hash = '#/'; else render();
-    toast(`Viewing as ${Session.user().full_name}`);
-  });
 
   /* live updates: re-render on data changes; progress lines update in place */
   let rT;
@@ -47,7 +42,6 @@
   window.addEventListener('rd:save-error', () => toast('The browser is out of storage. Delete some old rooms.', 'err'));
 
   /* ---------- components ---------- */
-  const firstName = u => esc((u.full_name || '').split(' ')[0]);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
   function statusPill(d) {
@@ -76,12 +70,12 @@
   }
 
   function designCard(d, { showOwner } = {}) {
-    const st = DB.style(d.style_id), room = DB.room(d.room_id), owner = DB.ownerOf(d);
+    const st = DB.style(d.style_id), room = DB.room(d.room_id);
     return `<article class="d-card">
       <a class="media" href="#/design/${d.design_id}" aria-label="Design ${d.design_id}">${designMedia(d)}</a>
       ${statusPill(d)}${favBtn(d, true)}
       <div class="d-body"><div><b>${esc(st.name)}</b><span class="dot-sep"></span><span>${room ? esc(room.room_type) : ''}</span></div>
-        <small>${showOwner && owner ? `by ${esc(owner.full_name)} · ` : ''}${fmtDate(d.created_at)}</small></div></article>`;
+        <small>${fmtDate(d.created_at)}</small></div></article>`;
   }
 
   const empty = (icon, title, text, action) =>
@@ -98,15 +92,15 @@
     const ready = designs.filter(d => d.status === S.READY).length;
     if (!rooms.length) return `<section class="hero">
         <img src="${RD.IMAGES.hero.src}" alt="">
-        <div class="hero-in"><div class="eyebrow light">Hello, ${firstName(u)}</div>
+        <div class="hero-in"><div class="eyebrow light">AI room redesign</div>
           <h1>Your room, in any style you like</h1>
           <p>Upload a photo of a room, pick a style, and the AI creates a design. Try several styles on the same room.</p>
           <button class="btn primary lg" type="button" data-action="upload">${ICON('upload', 18)} Upload your first room</button></div></section>
         <section class="steps">${[['upload', 'Upload a photo', 'A photo of the room, plus its type: living room, bedroom, kitchen and so on.'],
           ['styles', 'Pick a style', 'Scandinavian, Boho, Japanese, Industrial and more. Each style has a fixed instruction for the model.'],
-          ['spark', 'Get a design', 'The AI redesigns the room. Designs are saved, and you can also save designs by others from the gallery.']]
+          ['spark', 'Get a design', 'The AI redesigns the room. Every design is saved, and you can keep the ones you love in Favorites.']]
           .map(([ic, t, p], i) => `<div class="step"><span class="step-n">0${i + 1}</span>${ICON(ic, 22)}<h3>${t}</h3><p>${p}</p></div>`).join('')}</section>`;
-    return `${pageHead(`Hello, ${firstName(u)}`, 'My rooms', 'Open a room to redesign it, or upload a photo of another room.',
+    return `${pageHead('Your space', 'My rooms', 'Open a room to redesign it, or upload a photo of another room.',
         `<button class="btn primary" type="button" data-action="upload">${ICON('upload', 17)} Upload a room</button>`)}
       <div class="stats"><div><b>${rooms.length}</b><span>${rooms.length === 1 ? 'room' : 'rooms'}</span></div><div><b>${ready}</b><span>ready designs</span></div>
         <div><b>${DB.favoritesOf(u.user_id).length}</b><span>favorites</span></div></div>
@@ -206,7 +200,7 @@
     const back = mine ? `<a href="#/">My rooms</a>${ICON('back', 14)}<a href="#/room/${r.room_id}">${esc(r.room_type)}</a>` : `<a href="#/gallery">Gallery</a>`;
     const rec = [['design_id', d.design_id], ['room_id', d.room_id], ['style_id', d.style_id], ['status', d.status], ['created_at', fmtDate(d.created_at, true)]];
     return `<nav class="crumbs">${back}${ICON('back', 14)}<span>Design ${d.design_id}</span></nav>
-      <header class="d-head"><div><div class="eyebrow">${mine ? 'My design' : `by ${esc(owner ? owner.full_name : '')}`}</div>
+      <header class="d-head"><div><div class="eyebrow">Design · ${esc(r.room_type)}</div>
         <h1>${esc(st.name)} ${esc(r.room_type.toLowerCase())}</h1></div>
         <div class="d-actions">${statusPill(d)}${favBtn(d, true)}
           ${mine && d.status === S.FAILED ? `<button class="btn" type="button" data-action="retry" data-id="${d.design_id}">${ICON('refresh', 16)} Try again</button>` : ''}
@@ -233,7 +227,7 @@
     let ds = DB.all('designs').filter(d => d.status === S.READY).sort((a, b) => b.created_at.localeCompare(a.created_at));
     const counts = {}; ds.forEach(d => counts[d.style_id] = (counts[d.style_id] || 0) + 1);
     if (galleryFilter) ds = ds.filter(d => d.style_id === galleryFilter);
-    return `${pageHead('Public gallery', "Inspiration from other people's rooms", 'Every ready design on the site. Tap the heart to save one to your favorites.')}
+    return `${pageHead('Public gallery', 'Every finished design', 'All the ready designs on the site. Tap the heart to save one to your favorites.')}
       <div class="chips filter">${[{ style_id: 0, name: 'All' }].concat(RD.STYLES).map(s =>
         `<button type="button" class="chip${galleryFilter === s.style_id ? ' on' : ''}" data-action="gfilter" data-id="${s.style_id}">${esc(s.name)}${s.style_id && counts[s.style_id] ? ` <small>${counts[s.style_id]}</small>` : ''}</button>`).join('')}</div>
       ${ds.length ? `<div class="grid designs gallery">${ds.map(d => designCard(d, { showOwner: true })).join('')}</div>`
@@ -246,7 +240,7 @@
      ============================================================ */
   function favoritesView(u) {
     const ds = DB.favoritesOf(u.user_id);
-    return `${pageHead('My favorites', 'Saved designs', 'Your own designs and designs by others from the public gallery.')}
+    return `${pageHead('My favorites', 'Saved designs', 'Designs you saved from your rooms and from the public gallery.')}
       ${ds.length ? `<div class="grid designs">${ds.map(d => designCard(d, { showOwner: true })).join('')}</div>`
         : empty('heart', 'No saved designs yet', 'Tap the heart on a design you like and it will appear here.', `<a class="btn primary" href="#/gallery">${ICON('gallery', 16)} Go to the gallery</a>`)}`;
   }

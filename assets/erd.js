@@ -9,7 +9,6 @@
   await DB.init();
   if (!DB.user(Session.id)) Session.set(DB.all('users')[0].user_id);
   renderTopbar('erd');
-  window.addEventListener('rd:user', () => { renderTopbar('erd'); toast(`Viewing as ${Session.user().full_name}`); });
 
   const S = RD.SCHEMA;
   const ent = k => S.entities.find(e => e.key === k);
