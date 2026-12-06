@@ -49,16 +49,21 @@ RD.STYLES = [
     ai_prompt: 'Mediterranean interior style: white lime-washed walls, arched openings, terracotta floor tiles, natural linen, olive wood, blue accents, warm sunlight' }
 ];
 
-/* final_prompt = the style's ai_prompt + the room type. Saved on the design exactly as sent. */
-/* The model gets text only (it does not see the uploaded photo), so the prompt pins the scale:
-   an ordinary, compact room with a standard ceiling, shot at eye level – no wide-angle, no loft or hall. */
-RD.PROMPT_PARTS = {
-  head: 'Realistic photo of a small, ordinary apartment ',
-  mid: ', redesigned. Keep a compact, true-to-life room size: about 3 by 4 meters, standard 2.6 meter ceiling, one regular window, furniture at real scale, eye-level camera with a normal lens. ',
-  tail: '. Not a loft, not a hall, no double-height ceiling, no wide-angle distortion. Natural daylight, highly detailed, realistic proportions.'
+/* final_prompt = the style's ai_prompt + the room type. Saved on the design exactly as sent.
+   Two templates, one per AI mode:
+   - edit (Gemini): the model receives the uploaded photo and edits it, so the prompt says what to keep.
+   - text (free tier): the model gets text only, so the prompt pins a realistic room scale. */
+RD.PROMPTS = {
+  edit: (room, ai) => `Redesign the ${room} in this photo. Keep the same room exactly: same size and proportions, ` +
+    `same walls, window and door positions, same ceiling height and the same camera angle. ` +
+    `Change only the furniture, finishes, colors, lighting fixtures and decor, in this style: ${ai}. ` +
+    `The result must look like a realistic photo of the same room after a makeover.`,
+  text: (room, ai) => `Realistic photo of a small, ordinary apartment ${room}, redesigned. Keep a compact, true-to-life room size: ` +
+    `about 3 by 4 meters, standard 2.6 meter ceiling, one regular window, furniture at real scale, eye-level camera with a normal lens. ` +
+    `${ai}. Not a loft, not a hall, no double-height ceiling, no wide-angle distortion. Natural daylight, highly detailed, realistic proportions.`
 };
 RD.roomEn = label => (RD.ROOM_TYPES.find(r => r.label === label) || { en: 'room' }).en;
-RD.buildPrompt = (roomType, style) => RD.PROMPT_PARTS.head + RD.roomEn(roomType) + RD.PROMPT_PARTS.mid + style.ai_prompt + RD.PROMPT_PARTS.tail;
+RD.buildPrompt = (roomType, style, mode) => RD.PROMPTS[mode === 'edit' ? 'edit' : 'text'](RD.roomEn(roomType), style.ai_prompt);
 
 RD.IMAGES = {
   hero: { src: 'https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&w=1600&q=75',

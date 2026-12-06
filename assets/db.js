@@ -103,7 +103,7 @@
     addDesign(room_id, style_id) {
       const room = DB.room(room_id), style = DB.style(style_id);
       const design = { design_id: ++data.seq.designs, room_id, style_id,
-        status: RD.STATUS.PENDING, final_prompt: RD.buildPrompt(room.room_type, style),
+        status: RD.STATUS.PENDING, final_prompt: RD.buildPrompt(room.room_type, style, AI.mode),
         image: null, created_at: now() };
       data.designs.push(design); scheduleSave(); emit();
       return design;

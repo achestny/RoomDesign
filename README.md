@@ -29,10 +29,11 @@ A static app (HTML/CSS/JavaScript, no server) hosted on GitHub Pages.
 No sign-up and no user management in the app. The Users table holds one built-in user who owns the rooms and favorites; the entity and its relationships stay in the data model and the ERD.
 
 ## How designs are generated
-- Model: FLUX via [Pollinations.ai](https://pollinations.ai), called directly from the browser.
-- Without a key the free tier is used: about one image per 45 seconds per IP, and it is sometimes at capacity. The app follows the server's `Retry-After`, keeps the design `In progress`, and retries for up to 12 minutes before marking it `Failed`.
-- Optional personal key (key button in the header) removes the wait. It is stored only in the browser, never in the code.
-- **Limitation:** the model receives the prompt only, not the uploaded photo. The design shows a room of the same type in the chosen style, not an edit of the photo itself.
+Two modes, both called directly from the browser:
+- **Gemini – Nano Banana 2 Lite (`gemini-3.1-flash-lite-image`)**, when a Gemini API key is saved (key button in the header). The uploaded photo is sent together with the prompt, and the model edits that photo: same room size, walls, windows and camera angle, new furniture and finishes. The key is stored only in the browser, never in the code. Image models are billed per image, so the key's Google project needs billing. Recommended: restrict the key to `achestny.github.io`.
+- **Free tier – Pollinations.ai (FLUX)**, when there is no key. Text only: the model never sees the photo, so the prompt pins a realistic room scale. About one image per 45 seconds; the app follows the server's `Retry-After` and retries for up to 12 minutes.
+
+`final_prompt` stores the exact prompt for the mode that was used.
 
 ## Data storage
 No server, so the tables live in the browser (IndexedDB). The public gallery shows designs by all users **in the same browser**.
