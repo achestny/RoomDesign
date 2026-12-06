@@ -5,7 +5,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  const DB_NAME = 'roomdesign-en', STORE = 'state', KEY = 'db';
+  const DB_NAME = 'roomdesign-boards', STORE = 'state', KEY = 'db';
   const EMPTY = () => ({ users: [], rooms: [], designs: [], favorites: [], seq: { users: 0, rooms: 0, designs: 0 } });
 
   let idb = null, data = EMPTY(), persistent = true, saving = Promise.resolve();
@@ -53,7 +53,7 @@
         console.warn('IndexedDB unavailable – data kept in memory only', e);
         persistent = false;
       }
-      try { indexedDB.deleteDatabase('roomdesign'); } catch (e) {}   // earlier test version
+      try { indexedDB.deleteDatabase('roomdesign'); indexedDB.deleteDatabase('roomdesign-en'); } catch (e) {}   // earlier versions
       // No sign-up: the Users table starts with demo users
       if (!data.users.length) {
         const t = now();
@@ -101,16 +101,15 @@
 
     /* ---------- Designs ---------- */
     addDesign(room_id, style_id) {
-      const room = DB.room(room_id), style = DB.style(style_id);
-      const design = { design_id: ++data.seq.designs, room_id, style_id,
-        status: RD.STATUS.PENDING, final_prompt: RD.buildPrompt(room.room_type, style, AI.mode),
-        image: null, created_at: now() };
+            const design = { design_id: ++data.seq.designs, room_id, style_id,
+        status: RD.STATUS.DRAFT, notes: '', board: [], image: null, created_at: now() };
       data.designs.push(design); scheduleSave(); emit();
       return design;
     },
-    updateDesign(design_id, patch) {
+    /* silent: save without re-rendering the page (used while the user is typing) */
+    updateDesign(design_id, patch, silent) {
       const d = DB.design(design_id); if (!d) return;
-      Object.assign(d, patch); scheduleSave(); emit();
+      Object.assign(d, patch); scheduleSave(); if (!silent) emit();
     },
     deleteDesign(design_id) {
       data.favorites = data.favorites.filter(f => f.design_id !== design_id);

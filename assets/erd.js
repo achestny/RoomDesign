@@ -19,8 +19,8 @@
   const L = {
     users:   { x: 1090, y: 380, attrs: { user_id: [1228, 292], full_name: [1252, 380], email: [1225, 466], created_at: [1080, 262] } },
     rooms:   { x: 660,  y: 180, attrs: { room_id: [515, 92], room_type: [660, 62], image: [808, 92], created_at: [478, 190] } },
-    designs: { x: 660,  y: 560, attrs: { design_id: [462, 642], status: [548, 708], final_prompt: [700, 728], image: [848, 700], created_at: [905, 628] } },
-    styles:  { x: 210,  y: 560, attrs: { style_id: [92, 468], name: [238, 440], preview_image: [104, 668], ai_prompt: [270, 680] } }
+    designs: { x: 660,  y: 560, attrs: { design_id: [462, 642], status: [540, 708], notes: [652, 734], board: [764, 714], image: [858, 668], created_at: [912, 612] } },
+    styles:  { x: 210,  y: 560, attrs: { style_id: [92, 468], name: [238, 440], preview_image: [150, 672] } }
   };
   const R = {
     r_uploads:  { x: 875, y: 280 },

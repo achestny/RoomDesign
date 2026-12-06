@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="app-version" content="5">
+  <meta name="app-version" content="6">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FAF7F2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=5">
+  <link rel="stylesheet" href="assets/style.css?v=6">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%271%27 y=%271%27 width=%2730%27 height=%2730%27 rx=%279%27 fill=%27%23B5735A%27/%3E%3Cpath d=%27M8.5 21.5v-6.2c0-1.1.9-2 2-2h11c1.1 0 2 .9 2 2v6.2M7 21.5h18M10.5 13.3v-2.6c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8v2.6%27 fill=%27none%27 stroke=%27%23FFFDF9%27 stroke-width=%271.7%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
-  <meta name="description" content="RoomDesign – upload a photo of a room, pick a style, and AI creates a redesign.">
-  <title>RoomDesign · AI room redesign</title>
+  <meta name="description" content="RoomDesign – upload a photo of a room, pick a style and build a mood board for its new look.">
+  <title>RoomDesign · Room mood boards</title>
   <link rel="preconnect" href="https://images.unsplash.com">
 </head>
 <body>
@@ -19,18 +19,17 @@
   <main class="wrap" id="view" aria-live="polite"></main>
   <footer class="foot"><div class="foot-in">
     <span>RoomDesign</span><span>Demo site. Data is stored in this browser only.</span>
-    <span>Designs by Gemini (Nano Banana) or <a href="https://pollinations.ai" target="_blank" rel="noopener">Pollinations.ai</a></span>
-    <span>Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></span>
+        <span>Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></span>
     <a href="erd.html">Data model (ERD)</a>
   </div></footer>
 
   <dialog id="dlg" class="dlg"></dialog>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="assets/schema.js?v=5"></script>
-  <script src="assets/db.js?v=5"></script>
-  <script src="assets/ai.js?v=5"></script>
-  <script src="assets/shell.js?v=5"></script>
-  <script src="assets/app.js?v=5"></script>
+  <script src="assets/schema.js?v=6"></script>
+  <script src="assets/db.js?v=6"></script>
+  <script src="assets/board.js?v=6"></script>
+  <script src="assets/shell.js?v=6"></script>
+  <script src="assets/app.js?v=6"></script>
 </body>
 </html>

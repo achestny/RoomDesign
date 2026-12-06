@@ -64,7 +64,6 @@
       <nav class="nav" aria-label="Main">${NAV.map(n =>
         `<a href="${n.href}" class="${n.key === active ? 'on' : ''}"${n.key === active ? ' aria-current="page"' : ''}>${ICON(n.icon, 17)}<span>${n.label}</span></a>`).join('')}</nav>
       <div class="tb-end">
-        <button class="icon-btn" type="button" data-action="ai-settings" title="AI settings" aria-label="AI settings">${ICON('key', 18)}</button>
       </div></div>`;
   };
   function brandMark() {

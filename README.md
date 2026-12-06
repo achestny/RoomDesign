@@ -1,6 +1,6 @@
-# RoomDesign – AI room redesign
+# RoomDesign – room mood boards
 
-Upload a photo of a room, pick a style, and AI creates a design of the room in that style.
+Upload a photo of a room, pick a style, and build a mood board for its new look: colors, inspiration images and notes. The design is done by the user, not by AI.
 A static app (HTML/CSS/JavaScript, no server) hosted on GitHub Pages.
 
 **Site:** https://achestny.github.io/RoomDesign/
@@ -9,40 +9,32 @@ A static app (HTML/CSS/JavaScript, no server) hosted on GitHub Pages.
 ## Entities
 | Table | Role | Fields |
 |---|---|---|
-| Users | People who use the site | `user_id` (PK), `full_name`, `email`, `created_at` |
+| Users | The site's user (one built-in user, no user management) | `user_id` (PK), `full_name`, `email`, `created_at` |
 | Rooms | The original photo the user uploaded, with the room type | `room_id` (PK), `user_id` (FK), `room_type`, `image`, `created_at` |
-| Styles | Fixed table filled in advance | `style_id` (PK), `name`, `preview_image`, `ai_prompt` |
-| Designs | The AI output: one room + one style + the generated image | `design_id` (PK), `room_id` (FK), `style_id` (FK), `status`, `final_prompt`, `image`, `created_at` |
-| Favorites | Designs users saved, including others' designs from the gallery | `user_id` (FK), `design_id` (FK) – composite PK, `created_at` |
+| Styles | Fixed table filled in advance | `style_id` (PK), `name`, `preview_image` |
+| Designs | A mood board: one room in one style | `design_id` (PK), `room_id` (FK), `style_id` (FK), `status`, `notes`, `board`, `image`, `created_at` |
+| Favorites | Boards the user saved, from their rooms and the public gallery | `user_id` (FK), `design_id` (FK) – composite PK, `created_at` |
+
+- `board` holds the board's items (colors, inspiration images, note cards); `image` is a snapshot of the board used as the thumbnail.
 
 ## Relationships
 - A user uploads many rooms; each room belongs to one user (1:N).
-- One room can produce many designs, e.g. the same living room in three styles (1:N).
+- One room can have many designs, e.g. the same living room in three styles (1:N).
 - One style is used for many designs (1:N).
 - Users and designs are many-to-many, implemented by the Favorites table (N:M).
 
 ## Two fields worth presenting
-- **status** in Designs: `In progress`, `Ready` or `Failed`. While `In progress`, a loading animation is shown.
-- **final_prompt**: the full prompt actually sent – the style's `ai_prompt` plus the room type. On the design page both parts are highlighted.
-
-## Users
-No sign-up and no user management in the app. The Users table holds one built-in user who owns the rooms and favorites; the entity and its relationships stay in the data model and the ERD.
-
-## How designs are generated
-Two modes, both called directly from the browser:
-- **Gemini – Nano Banana 2 Lite (`gemini-3.1-flash-lite-image`)**, when a Gemini API key is saved (key button in the header). The uploaded photo is sent together with the prompt, and the model edits that photo: same room size, walls, windows and camera angle, new furniture and finishes. The key is stored only in the browser, never in the code. Image models are billed per image, so the key's Google project needs billing. Recommended: restrict the key to `achestny.github.io`.
-- **Free tier – Pollinations.ai (FLUX)**, when there is no key. Text only: the model never sees the photo, so the prompt pins a realistic room scale. About one image per 45 seconds; the app follows the server's `Retry-After` and retries for up to 12 minutes.
-
-`final_prompt` stores the exact prompt for the mode that was used.
+- **status** in Designs: `Draft` or `Finished`. Drafts are private; finished boards appear in the public gallery.
+- **notes**: free-text design notes written by the user (what to change, budget, shopping list).
 
 ## Data storage
-No server, so the tables live in the browser (IndexedDB). The public gallery shows designs by all users **in the same browser**.
+No server, so the tables live in the browser (IndexedDB).
 
 ## Files
 - `index.html` – the app · `erd.html` – the ERD page
-- `assets/schema.js` – data model, Styles table, demo users, final_prompt builder
+- `assets/schema.js` – data model, Styles table, room types
 - `assets/db.js` – table storage (IndexedDB) and referential integrity
-- `assets/ai.js` – generation queue and status updates
+- `assets/board.js` – image resizing and the board snapshot
 - `assets/app.js` – screens · `assets/erd.js` – diagram · `assets/shell.js` – header, icons, dialogs
 - `assets/style.css` – styles
 
