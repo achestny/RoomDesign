@@ -81,7 +81,9 @@
         this.progress[id] = { phase: 'gen', attempt }; emit(id);
         try {
           const seed = (d.design_id * 7919 + attempt * 104729) % 1000000;
-          const image = await this.generate(d.final_prompt, seed);
+          const room = DB.room(d.room_id);
+          const size = room ? await frameOf(room.image) : { w: W, h: H };
+          const image = await this.generate(d.final_prompt, seed, size);
           this.progress[id] = { phase: 'save' }; emit(id);
           if (!DB.design(id)) return;
           DB.updateDesign(id, { status: RD.STATUS.READY, image });
@@ -97,16 +99,16 @@
       if (DB.design(id)) DB.updateDesign(id, { status: RD.STATUS.FAILED });
     },
 
-    url(prompt, seed) {
-      const q = `width=${W}&height=${H}&seed=${seed}&nologo=true&model=flux`;
+    url(prompt, seed, size = { w: W, h: H }) {
+      const q = `width=${size.w}&height=${size.h}&seed=${seed}&nologo=true&model=flux`;
       return this.key
         ? `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${q}`
         : `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?${q}`;
     },
 
     /* returns the image as a data URL (so it is stored with the record) */
-    async generate(prompt, seed) {
-      const url = this.url(prompt, seed);
+    async generate(prompt, seed, size) {
+      const url = this.url(prompt, seed, size);
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 150000);
       let res;
@@ -126,6 +128,20 @@
       return await toJpeg(await res.blob(), 1200, 0.86);
     }
   };
+
+  /* the generated image uses the same orientation and aspect ratio as the original photo */
+  function frameOf(src) {
+    return new Promise(resolve => {
+      const im = new Image();
+      im.onload = () => {
+        const r = im.naturalWidth / im.naturalHeight || W / H, long = 1024;
+        const w = r >= 1 ? long : Math.round(long * r), h = r >= 1 ? Math.round(long / r) : long;
+        resolve({ w: Math.round(w / 8) * 8, h: Math.round(h / 8) * 8 });
+      };
+      im.onerror = () => resolve({ w: W, h: H });
+      im.src = src;
+    });
+  }
 
   /* resize + compress an image (also used for room uploads) */
   async function toJpeg(blob, max, quality) {

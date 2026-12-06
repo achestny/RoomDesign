@@ -40,20 +40,22 @@ RD.STYLES = [
     ai_prompt: 'Japanese interior style: tatami mats, shoji sliding paper screens, low natural-wood furniture, minimal decor, ikebana, calm neutral palette, serene zen atmosphere' },
   { style_id: 4, name: 'Industrial', preview_image: U('1783990349147-906f62b882c1'),
     credit: 'https://unsplash.com/photos/modern-open-plan-loft-apartment-with-dining-area-and-kitchen-tqCfLSHgaIo',
-    ai_prompt: 'Industrial loft interior style: exposed red brick walls, black metal frames, polished concrete floor, leather furniture, Edison bulb pendant lights, large factory-style windows' },
+    ai_prompt: 'Industrial interior style: exposed red brick wall, black metal frames and shelving, concrete-look floor, leather sofa, Edison bulb pendant light, black steel-framed window' },
   { style_id: 5, name: 'Minimalist', preview_image: U('1605774337664-7a846e9cdf17'),
     credit: 'https://unsplash.com/photos/gray-2-seat-sofa-near-brown-wooden-coffee-table-77JACslA8G0',
-    ai_prompt: 'Modern minimalist interior style: clean lines, neutral white and beige palette, uncluttered open space, a few statement furniture pieces, hidden storage, soft diffused light' },
+    ai_prompt: 'Modern minimalist interior style: clean lines, neutral white and beige palette, uncluttered surfaces, a few simple furniture pieces, hidden storage, soft diffused light' },
   { style_id: 6, name: 'Mediterranean', preview_image: U('1788398882568-62c336043c72'),
     credit: 'https://unsplash.com/photos/living-room-with-vaulted-wood-ceiling-H9-YP66hHao',
     ai_prompt: 'Mediterranean interior style: white lime-washed walls, arched openings, terracotta floor tiles, natural linen, olive wood, blue accents, warm sunlight' }
 ];
 
 /* final_prompt = the style's ai_prompt + the room type. Saved on the design exactly as sent. */
+/* The model gets text only (it does not see the uploaded photo), so the prompt pins the scale:
+   an ordinary, compact room with a standard ceiling, shot at eye level – no wide-angle, no loft or hall. */
 RD.PROMPT_PARTS = {
-  head: 'Photorealistic interior design photo of a ',
-  mid: ', fully redesigned. ',
-  tail: '. Wide-angle view, natural daylight, highly detailed, professional architectural photography.'
+  head: 'Realistic photo of a small, ordinary apartment ',
+  mid: ', redesigned. Keep a compact, true-to-life room size: about 3 by 4 meters, standard 2.6 meter ceiling, one regular window, furniture at real scale, eye-level camera with a normal lens. ',
+  tail: '. Not a loft, not a hall, no double-height ceiling, no wide-angle distortion. Natural daylight, highly detailed, realistic proportions.'
 };
 RD.roomEn = label => (RD.ROOM_TYPES.find(r => r.label === label) || { en: 'room' }).en;
 RD.buildPrompt = (roomType, style) => RD.PROMPT_PARTS.head + RD.roomEn(roomType) + RD.PROMPT_PARTS.mid + style.ai_prompt + RD.PROMPT_PARTS.tail;
