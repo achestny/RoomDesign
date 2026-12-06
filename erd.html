@@ -1,62 +1,65 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="app-version" content="1">
+  <meta name="app-version" content="2">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FAF7F2">
-  <title>מודל הנתונים (ERD) · RoomDesign</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='9' fill='%23B5735A'/%3E%3Cpath d='M8.5 21.5v-6.2c0-1.1.9-2 2-2h11c1.1 0 2 .9 2 2v6.2M7 21.5h18M10.5 13.3v-2.6c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8v2.6' fill='none' stroke='%23FFFDF9' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%271%27 y=%271%27 width=%2730%27 height=%2730%27 rx=%279%27 fill=%27%23B5735A%27/%3E%3Cpath d=%27M8.5 21.5v-6.2c0-1.1.9-2 2-2h11c1.1 0 2 .9 2 2v6.2M7 21.5h18M10.5 13.3v-2.6c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8v2.6%27 fill=%27none%27 stroke=%27%23FFFDF9%27 stroke-width=%271.7%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+  <title>Data model (ERD) · RoomDesign</title>
 </head>
 <body>
   <header class="topbar" id="topbar"></header>
   <main class="wrap">
     <header class="page-head"><div>
-      <div class="eyebrow">מודל הנתונים</div>
-      <h1>תרשים ישויות-קשרים (ERD)</h1>
-      <p class="lead">חמש טבלאות: משתמשים, חדרים, סגנונות, הדמיות ומועדפים. בתרשים בסימון Chen: מלבן = ישות, מעוין = קשר, אליפסה = תכונה, ותכונה עם קו תחתון = מפתח ראשי. טבלת המועדפים מופיעה כקשר רבים-לרבים "שומר".</p>
+      <div class="eyebrow">Data model</div>
+      <h1>Entity-relationship diagram</h1>
+      <p class="lead">Five tables: Users, Rooms, Styles, Designs and Favorites. The diagram uses Chen notation: rectangle = entity, diamond = relationship, ellipse = attribute, underlined attribute = primary key. Favorites appears as the many-to-many relationship “saves”.</p>
     </div></header>
 
     <section class="card">
       <div class="erd-toolbar">
         <div class="erd-legend" id="legend"></div><span class="spacer"></span>
         <button class="btn sm" id="toggleAttrs" type="button"></button>
-        <button class="btn sm" id="dlPng" type="button" title="הורדת התרשים כתמונה"></button>
-        <button class="btn sm" id="dlSvg" type="button" title="הורדת התרשים כקובץ SVG"></button>
+        <button class="btn sm" id="dlPng" type="button" title="Download as PNG"></button>
+        <button class="btn sm" id="dlSvg" type="button" title="Download as SVG"></button>
       </div>
       <div class="erd-canvas" id="canvas"></div>
-      <div class="sel-bar"><span class="dot"></span><span id="selInfo">לחצו על ישות או על קשר כדי להדגיש את החיבורים שלו</span>
-        <button class="btn sm ghost" id="clearSel" type="button" hidden>ניקוי בחירה</button></div>
+      <div class="sel-bar"><span class="dot"></span><span id="selInfo">Click an entity or a relationship to highlight its connections</span>
+        <button class="btn sm ghost" id="clearSel" type="button" hidden>Clear</button></div>
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>הקשרים</h2><span class="count" id="relCount"></span></div>
+      <div class="card-head"><h2>Relationships</h2><span class="count" id="relCount"></span></div>
       <div class="table-wrap"><table class="data" id="relTable"></table></div>
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>שני שדות בטבלת Designs</h2></div>
+      <div class="card-head"><h2>Two fields in the Designs table</h2></div>
       <div class="star-note">
-        <div><h3>status</h3><p>הערכים "בתהליך", "מוכן" או "נכשל". כל עוד הערך הוא "בתהליך", האפליקציה מציגה אנימציית טעינה במקום התמונה. כשה-AI מחזיר תמונה הערך משתנה ל"מוכן", ואם היצירה לא הצליחה הוא משתנה ל"נכשל" ומופיע כפתור לניסיון חוזר.</p></div>
-        <div><h3>final_prompt</h3><p>הפרומפט המלא שנשלח בפועל למודל: ה-ai_prompt של הסגנון (מטבלת Styles) יחד עם סוג החדר (מטבלת Rooms). השדה נשמר ברשומה, ולכן אפשר לראות בדיוק מה האפליקציה ביקשה מהמודל בכל הדמיה.</p></div>
+        <div><h3>status</h3><p>One of “In progress”, “Ready” or “Failed”. While the value is “In progress” the app shows a loading animation instead of the image. When the AI returns an image it changes to “Ready”; if generation fails it changes to “Failed” and a “Try again” button appears.</p></div>
+        <div><h3>final_prompt</h3><p>The full prompt actually sent to the model: the style’s ai_prompt (from Styles) together with the room type (from Rooms). It is saved on the record, so you can see exactly what the app asked the model for in every design.</p></div>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>מעבר מ-ERD לטבלאות</h2></div>
-      <p class="muted" style="margin:-4px 0 18px">כל ישות הופכת לטבלה. קשר <span class="card-type">1:N</span> ממומש במפתח זר בצד ה"רבים". הקשר <span class="card-type">N:M</span> "שומר" ממומש בטבלה נפרדת, Favorites, עם מפתח ראשי משולב.</p>
+      <div class="card-head"><h2>From ERD to tables</h2></div>
+      <p class="muted" style="margin:-4px 0 18px">Each entity becomes a table. A <span class="card-type">1:N</span> relationship becomes a foreign key on the “many” side. The <span class="card-type">N:M</span> relationship “saves” becomes its own table, Favorites, with a composite primary key.</p>
       <div class="schema-grid" id="schemaGrid"></div>
     </section>
   </main>
-  <footer class="foot"><div class="foot-in"><span dir="ltr">RoomDesign</span><a href="index.html#/">חזרה לאפליקציה</a></div></footer>
+  <footer class="foot"><div class="foot-in"><span>RoomDesign</span><a href="index.html#/">Back to the app</a></div></footer>
 
-  <script src="assets/schema.js?v=1"></script>
-  <script src="assets/db.js?v=1"></script>
-  <script src="assets/shell.js?v=1"></script>
-  <script src="assets/erd.js?v=1"></script>
+  <dialog id="dlg" class="dlg"></dialog>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="assets/schema.js?v=2"></script>
+  <script src="assets/db.js?v=2"></script>
+  <script src="assets/shell.js?v=2"></script>
+  <script src="assets/erd.js?v=2"></script>
 </body>
 </html>

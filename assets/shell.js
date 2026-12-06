@@ -1,5 +1,5 @@
 /* ============================================================
-   RoomDesign – מעטפת משותפת: אייקונים, כותרת עליונה, הודעות, חלונות
+   RoomDesign – shared shell: icons, top bar, toasts, dialogs
    ============================================================ */
 (function () {
   'use strict';
@@ -24,7 +24,8 @@
     image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10.5" r="1.6"/><path d="m21 16-4.5-4.5L8 19"/>',
     arrow: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
     user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    chevron: '<path d="m7 10 5 5 5-5"/>'
   };
   window.ICON = (name, size = 18, extra = '') =>
     `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[name] || ''}</svg>`;
@@ -33,44 +34,52 @@
 
   window.fmtDate = (iso, withTime) => {
     const d = new Date(iso);
-    return d.toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' }) +
-      (withTime ? ' · ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '');
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
+      (withTime ? ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
   };
 
-  /* ---------- משתמש מחובר ---------- */
+  /* ---------- current user (no sign-up: chosen from the demo users) ---------- */
   const SESSION = 'rd.session';
   window.Session = {
     get id() { try { return Number(localStorage.getItem(SESSION)) || null; } catch (e) { return null; } },
     set(id) { try { id ? localStorage.setItem(SESSION, id) : localStorage.removeItem(SESSION); } catch (e) {} },
-    user() { return this.id ? DB.user(this.id) : null; }
+    user() { return (this.id && DB.user(this.id)) || DB.all('users')[0] || null; }
   };
 
-  /* ---------- כותרת עליונה ---------- */
+  /* ---------- top bar ---------- */
   const NAV = [
-    { key: 'rooms', href: 'index.html#/', label: 'החדרים שלי', icon: 'rooms' },
-    { key: 'gallery', href: 'index.html#/gallery', label: 'גלריה', icon: 'gallery' },
-    { key: 'favorites', href: 'index.html#/favorites', label: 'מועדפים', icon: 'heart' },
-    { key: 'styles', href: 'index.html#/styles', label: 'סגנונות', icon: 'styles' },
-    { key: 'erd', href: 'erd.html', label: 'מודל הנתונים', icon: 'erd' }
+    { key: 'rooms', href: 'index.html#/', label: 'My rooms', icon: 'rooms' },
+    { key: 'gallery', href: 'index.html#/gallery', label: 'Gallery', icon: 'gallery' },
+    { key: 'favorites', href: 'index.html#/favorites', label: 'Favorites', icon: 'heart' },
+    { key: 'styles', href: 'index.html#/styles', label: 'Styles', icon: 'styles' },
+    { key: 'erd', href: 'erd.html', label: 'Data model', icon: 'erd' }
   ];
+  const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   window.renderTopbar = function (active) {
     const u = Session.user();
     const el = document.getElementById('topbar');
-    const links = u ? NAV : NAV.filter(n => n.key === 'erd');
     el.innerHTML = `<div class="tb-inner">
-      <a class="brand" href="index.html#/" aria-label="RoomDesign – דף הבית">
+      <a class="brand" href="index.html#/" aria-label="RoomDesign home">
         <span class="brand-mark">${brandMark()}</span>
-        <span class="brand-word" dir="ltr">Room<em>Design</em></span>
+        <span class="brand-word">Room<em>Design</em></span>
       </a>
-      <nav class="nav" aria-label="ניווט ראשי">${links.map(n =>
+      <nav class="nav" aria-label="Main">${NAV.map(n =>
         `<a href="${n.href}" class="${n.key === active ? 'on' : ''}"${n.key === active ? ' aria-current="page"' : ''}>${ICON(n.icon, 17)}<span>${n.label}</span></a>`).join('')}</nav>
-      <div class="tb-end">${u ? `
-        <button class="icon-btn" type="button" data-action="ai-settings" title="הגדרות AI" aria-label="הגדרות AI">${ICON('key', 18)}</button>
-        <span class="who"><span class="avatar">${esc(u.full_name.trim().charAt(0))}</span><span class="who-name">${esc(u.full_name.split(' ')[0])}</span></span>
-        <button class="icon-btn" type="button" data-action="logout" title="התנתקות" aria-label="התנתקות">${ICON('logout', 18)}</button>`
-        : (active === 'erd' ? `<a class="btn sm" href="index.html#/">כניסה</a>` : '')}
+      <div class="tb-end">
+        <button class="icon-btn" type="button" data-action="ai-settings" title="AI settings" aria-label="AI settings">${ICON('key', 18)}</button>
+        ${u ? `<details class="who-menu"><summary class="who" title="Switch user"><span class="avatar">${esc(initials(u.full_name))}</span><span class="who-name">${esc(u.full_name)}</span>${ICON('chevron', 15)}</summary>
+          <div class="who-pop"><div class="who-head">Viewing as</div>${DB.all('users').map(x =>
+            `<button type="button" class="who-item${x.user_id === u.user_id ? ' on' : ''}" data-action="switch-user" data-id="${x.user_id}">
+              <span class="avatar sm">${esc(initials(x.full_name))}</span><span><b>${esc(x.full_name)}</b><small>${esc(x.email)}</small></span>${x.user_id === u.user_id ? ICON('check', 16) : ''}</button>`).join('')}
+            <p class="who-note">Demo users from the Users table. Switch to see the gallery and favorites from another user's side.</p></div></details>` : ''}
       </div></div>`;
   };
+  document.addEventListener('click', e => {
+    const m = document.querySelector('.who-menu[open]');
+    if (m && !m.contains(e.target)) m.removeAttribute('open');
+    const b = e.target.closest('[data-action="switch-user"]');
+    if (b) { Session.set(Number(b.dataset.id)); window.dispatchEvent(new CustomEvent('rd:user')); }
+  });
   function brandMark() {
     return `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <rect x="1" y="1" width="30" height="30" rx="9" fill="#B5735A"/>
@@ -79,7 +88,7 @@
       <circle cx="24.5" cy="7.5" r="2.2" fill="#E9D9B8"/></svg>`;
   }
 
-  /* ---------- הודעה קצרה ---------- */
+  /* ---------- toast ---------- */
   let toastT;
   window.toast = function (msg, kind) {
     const t = document.getElementById('toast'); if (!t) return;
@@ -88,21 +97,21 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2800);
   };
 
-  /* ---------- חלון ---------- */
+  /* ---------- dialog ---------- */
   window.Modal = {
     open(html, { wide } = {}) {
       const d = document.getElementById('dlg');
       d.className = 'dlg' + (wide ? ' wide' : '');
-      d.innerHTML = `<button class="icon-btn dlg-x" type="button" data-action="close-dlg" aria-label="סגירה">${ICON('x', 18)}</button>${html}`;
+      d.innerHTML = `<button class="icon-btn dlg-x" type="button" data-action="close-dlg" aria-label="Close">${ICON('x', 18)}</button>${html}`;
       if (!d.open) d.showModal();
       return d;
     },
     close() { const d = document.getElementById('dlg'); if (d && d.open) d.close(); },
-    confirm({ title, text, ok = 'אישור', danger }) {
+    confirm({ title, text, ok = 'OK', danger }) {
       return new Promise(resolve => {
         const d = Modal.open(`<div class="dlg-body"><h3 class="dlg-title">${esc(title)}</h3><p class="muted">${esc(text)}</p></div>
           <div class="dlg-foot"><button class="btn ${danger ? 'danger' : 'primary'}" type="button" data-c="1">${esc(ok)}</button>
-          <button class="btn ghost" type="button" data-c="0">ביטול</button></div>`);
+          <button class="btn ghost" type="button" data-c="0">Cancel</button></div>`);
         const done = v => { d.removeEventListener('close', onClose); Modal.close(); resolve(v); };
         const onClose = () => resolve(false);
         d.addEventListener('close', onClose, { once: true });
@@ -113,6 +122,6 @@
   document.addEventListener('click', e => {
     if (e.target.closest('[data-action="close-dlg"]')) Modal.close();
     const d = document.getElementById('dlg');
-    if (d && e.target === d) Modal.close();          // לחיצה על הרקע
+    if (d && e.target === d) Modal.close();          // click on the backdrop
   });
 })();

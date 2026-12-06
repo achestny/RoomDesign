@@ -1,14 +1,14 @@
 /* ============================================================
-   RoomDesign – יצירת הדמיה בעזרת AI
-   המודל: Pollinations.ai (FLUX), שנקרא ישירות מהדפדפן.
-   בלי מפתח: השירות החינמי, תמונה אחת בכל 45 שניות לכל כתובת IP, ולכן יש תור.
-   עם מפתח אישי (לא חובה): gen.pollinations.ai, בלי המתנה. המפתח נשמר רק בדפדפן הזה.
+   RoomDesign – AI image generation
+   Model: FLUX via Pollinations.ai, called straight from the browser.
+   Without a key: the free tier – 1 image per ~45 s per IP, and it is sometimes
+   at capacity. The server says how long to wait (Retry-After) and we follow it.
+   With a personal key (optional): gen.pollinations.ai, no waiting. Stored in this browser only.
    ============================================================ */
 (function () {
   'use strict';
   const KEY_LS = 'rd.aiKey';
-  const FREE_GAP = 46000;          // מרווח בין בקשות בשירות החינמי
-  const MAX_ATTEMPTS = 6;          // אחרי זה הסטטוס הופך ל"נכשל"
+  const BUDGET = 12 * 60 * 1000;   // keep trying for up to 12 minutes, then status = Failed
   const W = 1024, H = 768;
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -17,24 +17,26 @@
   const AI = {
     queue: [],
     busy: false,
-    nextFreeAt: 0,
-    progress: {},                  // design_id -> { phase, until, attempt }
+    current: null,
+    nextAt: 0,                      // earliest time the free tier will accept the next request
+    progress: {},                   // design_id -> { phase, until, attempt, reason }
 
     get key() { try { return localStorage.getItem(KEY_LS) || ''; } catch (e) { return ''; } },
     setKey(k) { try { k ? localStorage.setItem(KEY_LS, k.trim()) : localStorage.removeItem(KEY_LS); } catch (e) {} },
 
-    position(id) { const i = this.queue.indexOf(id); return i < 0 ? 0 : i + 1; },
-
-    /* טקסט התקדמות קצר לתצוגה */
+    /* short progress text for the UI */
     label(id) {
       const p = this.progress[id];
-      if (!p) return this.queue.includes(id) ? `ממתינה בתור (מקום ${this.position(id) + (this.busy ? 1 : 0)})` : 'מתחילה…';
+      if (!p) {
+        const i = this.queue.indexOf(id);
+        return i < 0 ? 'Starting…' : i === 0 ? 'Queued · up next' : `Queued · ${i + 1} designs ahead`;
+      }
       if (p.phase === 'wait') {
         const s = Math.max(0, Math.ceil((p.until - Date.now()) / 1000));
-        return p.reason === 'busy' ? `השרת עמוס, מנסה שוב בעוד ${s} שניות` : `ממתינה לתור בשרת ה-AI · ${s} שניות`;
+        return p.reason === 'busy' ? `AI server is busy · retrying in ${s}s` : `Waiting for the free AI tier · ${s}s`;
       }
-      if (p.phase === 'gen') return p.attempt > 1 ? `ה-AI מעצב את החדר… (ניסיון ${p.attempt})` : 'ה-AI מעצב את החדר…';
-      if (p.phase === 'save') return 'שומרת את התמונה…';
+      if (p.phase === 'gen') return 'The AI is designing your room…';
+      if (p.phase === 'save') return 'Saving the image…';
       return '';
     },
 
@@ -43,7 +45,7 @@
       emit(id); this.pump();
     },
 
-    /* בטעינת הדף: הדמיות שנשארו "בתהליך" חוזרות לתור */
+    /* on page load, designs still "In progress" go back into the queue */
     resume() {
       DB.all('designs').filter(d => d.status === RD.STATUS.PENDING)
         .sort((a, b) => a.design_id - b.design_id).forEach(d => this.enqueue(d.design_id));
@@ -64,15 +66,18 @@
     },
 
     async run(id) {
-      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const started = Date.now();
+      let attempt = 0, reason = 'gap';
+      while (Date.now() - started < BUDGET) {
         const d = DB.design(id);
-        if (!d || d.status !== RD.STATUS.PENDING) return;       // נמחקה או טופלה בינתיים
-        const wait = this.key ? 0 : this.nextFreeAt - Date.now();
+        if (!d || d.status !== RD.STATUS.PENDING) return;           // deleted or handled meanwhile
+        const wait = this.nextAt - Date.now();
         if (wait > 0) {
-          this.progress[id] = { phase: 'wait', until: Date.now() + wait, reason: this.lastReason || 'gap' };
-          emit(id); await sleep(wait);
+          this.progress[id] = { phase: 'wait', until: this.nextAt, reason }; emit(id);
+          await sleep(wait);
           if (!DB.design(id)) return;
         }
+        attempt++;
         this.progress[id] = { phase: 'gen', attempt }; emit(id);
         try {
           const seed = (d.design_id * 7919 + attempt * 104729) % 1000000;
@@ -80,15 +85,13 @@
           this.progress[id] = { phase: 'save' }; emit(id);
           if (!DB.design(id)) return;
           DB.updateDesign(id, { status: RD.STATUS.READY, image });
-          this.lastReason = 'gap';
-          if (!this.key) this.nextFreeAt = Date.now() + FREE_GAP;
+          if (!this.key) this.nextAt = Date.now() + 46000;           // free tier: one image per ~45 s
           return;
         } catch (e) {
-          console.warn('generation attempt failed', attempt, e);
-          this.lastReason = e.reason || 'busy';
+          console.warn('attempt', attempt, e);
           if (!e.retry) break;
-          this.nextFreeAt = Date.now() + (e.wait || FREE_GAP);
-          if (this.key) await sleep(e.wait || 8000);
+          reason = e.reason || 'busy';
+          this.nextAt = Date.now() + e.wait;
         }
       }
       if (DB.design(id)) DB.updateDesign(id, { status: RD.STATUS.FAILED });
@@ -101,7 +104,7 @@
         : `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?${q}`;
     },
 
-    /* מחזירה את התמונה כ-data URL (כדי שתישמר ברשומה), או את הכתובת אם הדפדפן לא מאפשר לקרוא אותה */
+    /* returns the image as a data URL (so it is stored with the record) */
     async generate(prompt, seed) {
       const url = this.url(prompt, seed);
       const ctrl = new AbortController();
@@ -111,33 +114,20 @@
         res = await fetch(url, { headers: this.key ? { Authorization: 'Bearer ' + this.key } : {}, signal: ctrl.signal, cache: 'no-store' });
       } catch (err) {
         clearTimeout(timer);
-        if (err.name === 'AbortError') throw { retry: true, wait: 5000, reason: 'busy' };
-        // ייתכן שהשרת לא מאפשר קריאה מדף אחר (CORS) – מנסים לטעון כתמונה רגילה
-        if (!this.key && await loadImg(url)) return url;
-        throw { retry: true, wait: 20000, reason: 'busy' };
+        throw { retry: true, wait: 15000, reason: 'busy' };
       }
       clearTimeout(timer);
+      const after = s => (Number(res.headers.get('retry-after')) || s) * 1000 + 1200;
       if (res.status === 401 || res.status === 403) throw { retry: false, reason: 'auth' };
-      if (res.status === 402 || res.status === 429) throw { retry: true, wait: FREE_GAP, reason: 'gap' };
-      if (res.status >= 500) throw { retry: true, wait: 15000, reason: 'busy' };
-      if (!res.ok) throw { retry: true, wait: 15000, reason: 'busy' };
+      if (res.status === 402 || res.status === 429) throw { retry: true, wait: after(45), reason: 'gap' };
+      if (!res.ok) throw { retry: true, wait: after(15), reason: 'busy' };
       const type = res.headers.get('content-type') || '';
-      if (!type.startsWith('image/')) throw { retry: true, wait: 20000, reason: 'busy' };
-      const blob = await res.blob();
-      return await toJpeg(blob, 1200, 0.86);
+      if (!type.startsWith('image/')) throw { retry: true, wait: 15000, reason: 'busy' };
+      return await toJpeg(await res.blob(), 1200, 0.86);
     }
   };
 
-  function loadImg(src) {
-    return new Promise(resolve => {
-      const im = new Image(); const t = setTimeout(() => resolve(false), 150000);
-      im.onload = () => { clearTimeout(t); resolve(im.naturalWidth > 200); };
-      im.onerror = () => { clearTimeout(t); resolve(false); };
-      im.src = src;
-    });
-  }
-
-  /* הקטנה ודחיסה של תמונה (משמש גם להעלאת חדר) */
+  /* resize + compress an image (also used for room uploads) */
   async function toJpeg(blob, max, quality) {
     const url = URL.createObjectURL(blob);
     try {

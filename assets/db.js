@@ -1,14 +1,14 @@
 /* ============================================================
-   RoomDesign – שכבת הנתונים
-   האתר סטטי (GitHub Pages), אין שרת. הטבלאות נשמרות בדפדפן ב-IndexedDB,
-   שמחזיק גם את התמונות (localStorage קטן מדי לתמונות).
+   RoomDesign – data layer
+   The site is static (GitHub Pages) with no server. The tables are stored in the
+   browser in IndexedDB, which also holds the images (localStorage is too small for them).
    ============================================================ */
 (function () {
   'use strict';
-  const DB_NAME = 'roomdesign', STORE = 'state', KEY = 'db';
+  const DB_NAME = 'roomdesign-en', STORE = 'state', KEY = 'db';
   const EMPTY = () => ({ users: [], rooms: [], designs: [], favorites: [], seq: { users: 0, rooms: 0, designs: 0 } });
 
-  let idb = null, data = EMPTY(), saveTimer = null, persistent = true;
+  let idb = null, data = EMPTY(), persistent = true, saving = Promise.resolve();
 
   function openIdb() {
     return new Promise((resolve, reject) => {
@@ -29,13 +29,13 @@
     tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
   });
 
+  /* every change is written right away; writes are chained so they never overlap */
   function scheduleSave() {
     if (!persistent) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => idbPut(data).catch(e => {
+    saving = saving.then(() => idbPut(data)).catch(e => {
       console.error('save failed', e);
       window.dispatchEvent(new CustomEvent('rd:save-error'));
-    }), 150);
+    });
   }
 
   const now = () => new Date().toISOString();
@@ -53,11 +53,19 @@
         console.warn('IndexedDB unavailable – data kept in memory only', e);
         persistent = false;
       }
-      // Styles היא טבלה קבועה: נטענת תמיד מהקוד ולא נשמרת כנתוני משתמש
+      try { indexedDB.deleteDatabase('roomdesign'); } catch (e) {}   // earlier test version
+      // No sign-up: the Users table starts with demo users
+      if (!data.users.length) {
+        const t = now();
+        data.users = RD.SEED_USERS.map(u => Object.assign({ created_at: t }, u));
+        data.seq.users = data.users.length;
+        scheduleSave();
+      }
+      // Styles is a fixed table: always loaded from code, not stored as user data
       data.styles = RD.STYLES;
     },
 
-    /* ---------- קריאה ---------- */
+    /* ---------- read ---------- */
     all: t => data[t],
     user: id => data.users.find(u => u.user_id === id),
     room: id => data.rooms.find(r => r.room_id === id),
@@ -76,37 +84,13 @@
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map(f => DB.design(f.design_id)).filter(Boolean),
 
-    /* ---------- Users ---------- */
-    async hash(email, password) {
-      const buf = new TextEncoder().encode(email.toLowerCase() + '::' + password);
-      if (window.crypto && crypto.subtle) {
-        const h = await crypto.subtle.digest('SHA-256', buf);
-        return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
-      }
-      let x = 0; for (const b of buf) x = (x * 31 + b) >>> 0; return 'h' + x.toString(16);
-    },
-    async register(full_name, email, password) {
-      email = email.trim().toLowerCase();
-      if (data.users.some(u => u.email === email)) throw new Error('כבר קיים משתמש עם האימייל הזה');
-      const user = { user_id: ++data.seq.users, full_name: full_name.trim(), email,
-        password_hash: await DB.hash(email, password), created_at: now() };
-      data.users.push(user); scheduleSave(); emit();
-      return user;
-    },
-    async login(email, password) {
-      email = email.trim().toLowerCase();
-      const u = data.users.find(x => x.email === email);
-      if (!u || u.password_hash !== await DB.hash(email, password)) throw new Error('האימייל או הסיסמה שגויים');
-      return u;
-    },
-
     /* ---------- Rooms ---------- */
     addRoom(user_id, room_type, image) {
       const room = { room_id: ++data.seq.rooms, user_id, room_type, image, created_at: now() };
       data.rooms.push(room); scheduleSave(); emit();
       return room;
     },
-    /* מחיקת חדר מוחקת גם את ההדמיות שלו ואת השמירות שלהן במועדפים (שלמות התייחסות) */
+    /* Deleting a room also deletes its designs and their favorites (referential integrity) */
     deleteRoom(room_id) {
       const dids = new Set(data.designs.filter(d => d.room_id === room_id).map(d => d.design_id));
       data.favorites = data.favorites.filter(f => !dids.has(f.design_id));
@@ -134,7 +118,7 @@
       scheduleSave(); emit();
     },
 
-    /* ---------- Favorites (רבים-לרבים) ---------- */
+    /* ---------- Favorites (many-to-many) ---------- */
     toggleFav(user_id, design_id) {
       const i = data.favorites.findIndex(f => f.user_id === user_id && f.design_id === design_id);
       if (i >= 0) data.favorites.splice(i, 1);
